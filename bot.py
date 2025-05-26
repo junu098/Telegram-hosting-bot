@@ -1433,14 +1433,20 @@ def command_list_script_pids(message):
 
     bot.reply_to(message, reply, parse_mode='Markdown')        
 @bot.message_handler(commands=['banned'])
-def command_list_banned_hashes(message):
+def list_banned_scripts(message):
     if message.from_user.id != OWNER_ID:
-        return
-    if not banned_hashes:
-        bot.reply_to(message, "✅ No banned scripts.")
-        return
-    hashes = "\n".join(f"• `{h[:10]}...`" for h in banned_hashes)
-    bot.reply_to(message, f"⛔ *Banned Script Hashes:*\n{hashes}", parse_mode='Markdown')
+        return bot.reply_to(message, "⚠️ Only the Owner can use this command.")
+
+    if not banned_scripts:
+        return bot.reply_to(message, "✅ No scripts are currently banned.")
+
+    text = "🚫 *Banned Scripts List:*\n\n"
+    for bid, info in banned_scripts.items():
+        text += (f"🆔 `{bid}` | 👤 User: `{info['user_id']}` | 📄 `{info['file_name']}`\n"
+                 f"🔐 Hash: `{info['hash'][:8]}...`\n\n")
+    bot.reply_to(message, text, parse_mode='Markdown')
+
+
     
 
 # @bot.message_handler(commands=['freemode']) # Removed
