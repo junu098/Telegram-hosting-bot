@@ -58,6 +58,8 @@ UPLOAD_BOTS_DIR = os.path.join(BASE_DIR, 'upload_bots')
 IROTECH_DIR = os.path.join(BASE_DIR, 'inf') # Assuming this name is intentional
 DATABASE_PATH = os.path.join(IROTECH_DIR, 'bot_data.db')
 banned_hashes = set()
+banned_scripts = {}  # {id: {'hash': str, 'file_name': str, 'user_id': int}}
+banned_id_counter = 1
 
 # File upload limits
 FREE_USER_LIMIT = 3
@@ -299,6 +301,18 @@ def kill_process_tree(process_info):
         else: logger.error(f"Process object missing for {script_key}, and no log file. Cannot kill.")
     except Exception as e:
         logger.error(f"❌ Unexpected error killing process tree for PID {pid or 'N/A'} ({script_key}): {e}", exc_info=True)
+
+def kill_process_tree_with_retries(process_info, retries=5, delay=2):
+    for attempt in range(retries):
+        kill_process_tree(process_info)
+        time.sleep(delay)
+        process = process_info.get('process')
+        pid = process.pid if process else None
+        if pid and not psutil.pid_exists(pid):
+            logger.info(f"✅ Process {pid} terminated on attempt {attempt + 1}")
+            return True
+        logger.warning(f"⚠️ Retry {attempt + 1}: Process {pid} still alive.")
+    return False
 
 # --- Automatic Package Installation & Script Running ---
 
