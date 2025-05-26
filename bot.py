@@ -1388,10 +1388,26 @@ def command_ban_script_by_pid(message):
         if proc and proc.pid == pid:
             script_hash = info.get('file_hash')
             if script_hash:
+                global banned_id_counter
+                ban_id = str(banned_id_counter)
+                banned_id_counter += 1
+
                 banned_hashes.add(script_hash)
-                kill_process_tree(info)
+                banned_scripts[ban_id] = {
+                    'hash': script_hash,
+                    'file_name': info.get('file_name'),
+                    'user_id': info.get('script_owner_id')
+                }
+
+                success = kill_process_tree_with_retries(info)
                 del bot_scripts[script_key]
-                bot.reply_to(message, f"🚫 Script with PID {pid} has been *banned by hash* (hash: `{script_hash[:8]}...`).", parse_mode='Markdown')
+
+                bot.reply_to(
+                    message,
+                    f"🚫 Script banned (ID: `{ban_id}`, Hash: `{script_hash[:8]}...`).\n"
+                    f"{'✅ Process terminated.' if success else '⚠️ Process may still be running after retries.'}",
+                    parse_mode='Markdown'
+                )
             else:
                 bot.reply_to(message, f"❌ Could not determine script hash for PID {pid}.")
             found = True
