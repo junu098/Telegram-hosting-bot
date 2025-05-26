@@ -1445,9 +1445,24 @@ def list_banned_scripts(message):
         text += (f"🆔 `{bid}` | 👤 User: `{info['user_id']}` | 📄 `{info['file_name']}`\n"
                  f"🔐 Hash: `{info['hash'][:8]}...`\n\n")
     bot.reply_to(message, text, parse_mode='Markdown')
+@bot.message_handler(commands=['unban'])
+def unban_script(message):
+    if message.from_user.id != OWNER_ID:
+        return bot.reply_to(message, "⚠️ Only the Owner can use this command.")
 
+    args = message.text.split()
+    if len(args) != 2:
+        return bot.reply_to(message, "Usage: /unban <id>")
 
-    
+    ban_id = args[1]
+    if ban_id not in banned_scripts:
+        return bot.reply_to(message, f"❌ No banned script found with ID `{ban_id}`.", parse_mode='Markdown')
+
+    script_hash = banned_scripts[ban_id]['hash']
+    banned_hashes.discard(script_hash)
+    del banned_scripts[ban_id]
+
+    bot.reply_to(message, f"✅ Script with ID `{ban_id}` has been unbanned.", parse_mode='Markdown')
 
 # @bot.message_handler(commands=['freemode']) # Removed
 # def command_free_mode(message): _logic_toggle_free_mode(message)
